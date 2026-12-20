@@ -53,6 +53,10 @@
     position: absolute; top: 0; left: 0; white-space: nowrap; font-weight: 800; letter-spacing: .02em; line-height: 1.15;
     opacity: 0; will-change: transform;
   }
+  /* 20.12.2026: сніг замість слів */
+  #thanksRain .sf{ position: absolute; top: 0; left: 0; border-radius: 50%; background: #fff; opacity: 0; will-change: transform;
+    box-shadow: 0 0 6px rgba(255,255,255,.9), 0 0 14px rgba(41,241,255,.6); }
+  #thanksRain .sf.fl{ background: none; box-shadow: none; border-radius: 0; color: #fff; line-height: 1; text-shadow: 0 0 6px #fff, 0 0 14px #29f1ff; }
 
 
   /* ===== Header / hero ===== */
@@ -204,6 +208,19 @@
   }
   .toggle-group button.active{ background: var(--pink); color:#08080f; }
   .toggle-group button + button{ border-left: 1px solid var(--line); }
+  /* 20.12.2026: кнопки РК (необов'язкові) і метраж кабелю */
+  .rk-group{ flex-wrap: wrap; }
+  .cable-m{ max-width: 320px; }
+  .cable-m-note{ font-size: 11.5px; color: var(--muted); margin-top: 6px; font-family:'JetBrains Mono',monospace; }
+  .cable-m-note .warn{ color: var(--amber); }
+  details.info, details.cable-manual{ margin: -4px 0 12px; }
+  details.info > summary, details.cable-manual > summary{ cursor: pointer; font-size: 12px; color: var(--muted); list-style: none; display: inline-block; padding: 2px 0; }
+  details.info > summary::-webkit-details-marker, details.cable-manual > summary::-webkit-details-marker{ display: none; }
+  details.cable-manual > summary::before{ content: '▸ '; }
+  details.cable-manual[open] > summary::before{ content: '▾ '; }
+  details.info[open] > summary{ color: var(--cyan); }
+  details.info .hint{ margin-top: 8px; }
+  details.cable-manual .row{ margin-top: 8px; }
 
   .diffuser-row{
     display:grid; grid-template-columns: 26px 1.4fr 1fr .8fr 70px; gap:10px; align-items:end; margin-bottom:10px;
@@ -549,7 +566,9 @@
   #mainGrid.compact-mode #panelSealant,
   #mainGrid.compact-mode #panelExtra,
   #mainGrid.compact-mode #panelDimmer,
-  #mainGrid.compact-mode #panelCable,
+  #mainGrid.compact-mode #panelCable .cable-full,
+  #mainGrid.compact-mode details.info,
+  #mainGrid.compact-mode details.cable-manual,
   #mainGrid.compact-mode #svgUploadRow,
   #mainGrid.compact-mode #svgLengthNote,
   #mainGrid.compact-mode #svgBreakdownRow,
@@ -902,6 +921,12 @@
           </div>
           <div class="auto-note">Загальна довжина неону, площа акрилу, довжина фрезерування і кількість елементів збірки для двох частин — рахуються як сума. Контражур і SVG-автозаповнення недоступні в цьому режимі.</div>
         </div>
+        <div class="row" id="rkRow" style="display:none; margin-top:14px;">
+          <div class="field">
+            <label>Реклама (РК) <span class="val">(необов'язково, повторний тап знімає)</span></label>
+            <div class="toggle-group rk-group" id="rkToggle"></div>
+          </div>
+        </div>
       </div>
 
       <!-- Контражур -->
@@ -1055,7 +1080,7 @@
       <!-- Неон (розсіювач + LED-стрічка) -->
       <div class="panel">
         <h2><span class="n">04</span> Неон</h2>
-        <p class="hint">Розсіювач: за замовчуванням один рядок, кнопка «＋ Додати розсіювач» додає ще (до 12); колір автоматично встановлює колір відповідної LED-стрічки. Сума довжин має дорівнювати загальній довжині неону. Тип LED-стрічки за замовчуванням визначається монтажем (Зовнішній → IP67), ціна залежить від вольтажу системи (розділ «Блок живлення»); тип можна перевибрати вручну. Бренд ціни LED (NeoNovi/ProLum) за замовчуванням — авто: рахуємо по NN, а якщо для цього типу немає ціни NN — автоматично беремо PL; бренд можна також обрати вручну. Збірка — вручну, ціна за елемент залежить від типу монтажу.</p>
+        <details class="info"><summary>ⓘ Інформація</summary><p class="hint">Розсіювач: за замовчуванням один рядок, кнопка «＋ Додати розсіювач» додає ще (до 12); колір автоматично встановлює колір відповідної LED-стрічки. Сума довжин має дорівнювати загальній довжині неону. Тип LED-стрічки за замовчуванням визначається монтажем (Зовнішній → IP67), ціна залежить від вольтажу системи (розділ «Блок живлення»); тип можна перевибрати вручну. Бренд ціни LED (NeoNovi/ProLum) за замовчуванням — авто: рахуємо по NN, а якщо для цього типу немає ціни NN — автоматично беремо PL; бренд можна також обрати вручну. Збірка — вручну, ціна за елемент залежить від типу монтажу.</p></details>
 
         <div class="row" style="margin-bottom:4px;">
           <div class="field">
@@ -1106,7 +1131,7 @@
       <!-- Блок живлення -->
       <div class="panel" id="panelPsu">
         <h2><span class="n">05</span> Блок живлення</h2>
-        <p class="hint">Вольтаж системи впливає на ціну LED-стрічки і струм для димера. При довжині неону понад 8 м/п система і БЖ автоматично переходять на 24В. Вольтаж БЖ завжди дорівнює вольтажу системи. Потужність БЖ підбирається автоматично (запас 20%) — обирається найменший блок, що покриває потребу: спочатку серед NeoNovi (NN), якщо немає — серед ProLum (PL), обидва в обраному типі корпуса. Якщо і там нічого не підходить — підбирається найближчий за потужністю варіант серед іншого типу корпуса (Пластик/Метал/IP67) на тому ж вольтажі. Бренд можна також зафіксувати вручну.</p>
+        <details class="info"><summary>ⓘ Інформація</summary><p class="hint">Вольтаж системи впливає на ціну LED-стрічки і струм для димера. При довжині неону понад 8 м/п система і БЖ автоматично переходять на 24В. Вольтаж БЖ завжди дорівнює вольтажу системи. Потужність БЖ підбирається автоматично (запас 20%) — обирається найменший блок, що покриває потребу: спочатку серед NeoNovi (NN), якщо немає — серед ProLum (PL), обидва в обраному типі корпуса. Якщо і там нічого не підходить — підбирається найближчий за потужністю варіант серед іншого типу корпуса (Пластик/Метал/IP67) на тому ж вольтажі. Бренд можна також зафіксувати вручну.</p></details>
         <div class="row">
           <div class="field small">
             <label>Вольтаж системи, В</label>
@@ -1167,6 +1192,19 @@
       <!-- Кабель -->
       <div class="panel" id="panelCable">
         <h2><span class="n">06</span> Кабель живлення</h2>
+        <div class="row" id="cableMetersRow" style="display:none; margin-bottom:10px;">
+          <div class="field">
+            <label>Довжина кабелю, м</label>
+            <div class="toggle-group cable-m" id="cableMetersToggle">
+              <button type="button" data-m="1">1</button>
+              <button type="button" data-m="2">2</button>
+              <button type="button" data-m="3">3</button>
+              <button type="button" data-m="5">5</button>
+            </div>
+            <div class="cable-m-note" id="cableMetersNote"></div>
+          </div>
+        </div>
+        <details class="cable-manual" id="cableManualDetails"><summary>Змінити вручну</summary>
         <div class="row">
           <div class="field">
             <label>Тип</label>
@@ -1181,11 +1219,15 @@
             <label>Розмір / варіант</label>
             <select id="cableSize"></select>
           </div>
+        </div>
+        </details>
+        <div class="row" id="cableLengthRow">
           <div class="field" id="cableLengthField" style="display:none;">
-            <label>Довжина кабелю, м <span class="required-mark">*</span></label>
-            <input type="text" inputmode="decimal" id="cableLength" placeholder="напр. 3">
+            <label>Довжина відрізка, м <span class="required-mark">*</span> <span class="val">(кнопкою вище або вручну)</span></label>
+            <input type="text" inputmode="decimal" id="cableLength" placeholder="напр. 4">
           </div>
         </div>
+        <div class="cable-full">
         <div class="checkbox-row" style="margin-top:2px;" id="cablePositionToggleRow">
           <input type="checkbox" id="cablePositionActive">
           <label for="cablePositionActive">Обрати розташування</label>
@@ -1218,6 +1260,7 @@
           </div>
         </div>
         <div class="auto-note" id="cableNote"></div>
+        </div>
       </div>
 
       <!-- Димер -->
@@ -1388,7 +1431,7 @@ const OBLIK_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzykvlLsPOiGW
 const OBLIK_SECRET = 'sEq7ZaRfOUhWeFJYFfOiUyiE';
 let calcKey = '';      // ключ розрахунку: новий при відкритті сторінки й після «Скинути все»
 // Версія калькулятора — міняти тут при кожному оновленні (показується на картці розрахунку і внизу сторінки)
-const CALC_BUILD_VERSION = '18.11.2026';
+const CALC_BUILD_VERSION = '20.12.2026';
 document.addEventListener('DOMContentLoaded', ()=>{
   const a = document.getElementById('calcVersionLabel'); if(a) a.textContent = 'Калькулятор NeonSpace · версія ' + CALC_BUILD_VERSION;
   const b = document.getElementById('footerVersion'); if(b) b.textContent = 'NeonSpace · Виробничий калькулятор · версія ' + CALC_BUILD_VERSION;
@@ -1444,7 +1487,7 @@ function diffuserColorFor(c){ return (c === RGB_ROW_COLOR || WHITE_LED_COLORS.in
 // Колір стрічки для Обліку: у RGB / RGBW кольору немає
 function ledColorFor(c){ return c === RGB_ROW_COLOR ? '' : (c || ''); }
 // Як показувати колір рядка людині: для RGB / RGBW — назва типу, а не «Білий (RGB)»
-// 11.11.2026: неоновий «дощ» слів подяки після успішного надсилання прорахунку.
+// 11.11.2026: неоновий «дощ» слів подяки після успішного надсилання прорахунку (з 20.12.2026 — сніг, фрази не показуються).
 // Слова одразу сиплються й лягають одне на одне, накопичуючись до верху екрана; зникають після «Скинути все».
 const THANKS_PHRASES = ['Дякую за роботу!','Так тримати!','Ти молодець!','Супер прорахунок!','Ще один у скарбничку!','Гарна робота!','Світиш як неон!','Команда NeonSpace пишається тобою!','Вперед до нових замовлень!','Клас!'];
 const THANKS_COLORS = ['#ff2f92','#29f1ff','#39ff9c','#ffe14d','#b26bff'];
@@ -1459,51 +1502,33 @@ function thanksClear(){
   const layer = document.getElementById('thanksRain');
   if(layer) layer.innerHTML = '';
 }
-// 17.11.2026: одна хвиля — кожна фраза один раз пролітає згори вниз за картками і зникає
+// 20.12.2026: замість слів — сніг. Одна хвиля після успішного надсилання, падає за картками і зникає.
 function thanksRain(){
   thanksClear();
   if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const layer = thanksLayer();
   const W = window.innerWidth, H = window.innerHeight;
-  const order = THANKS_PHRASES.slice().sort(()=> Math.random() - 0.5);
-  const recent = []; // центри останніх фраз по X — щоб сусідні не йшли одна над одною
-  let k = 0;
-  const drop = ()=>{
+  const N = Math.round(Math.min(140, Math.max(50, W / 9)));
+  for(let i = 0; i < N; i++){
     const el = document.createElement('div');
-    el.className = 'tw';
-    el.textContent = order[k++];
-    const c = THANKS_COLORS[Math.floor(Math.random()*THANKS_COLORS.length)];
-    el.style.fontSize = (14 + Math.random()*12).toFixed(0) + 'px';
-    el.style.color = c;
-    el.style.textShadow = `0 0 6px ${c}, 0 0 14px ${c}`;
-    el.style.visibility = 'hidden';
+    const flake = Math.random() < 0.28;
+    el.className = flake ? 'sf fl' : 'sf';
+    if(flake){ el.textContent = '❄'; el.style.fontSize = (12 + Math.random()*12).toFixed(0) + 'px'; }
+    else { const d = (3 + Math.random()*6).toFixed(1) + 'px'; el.style.width = d; el.style.height = d; }
+    el.style.left = Math.round(Math.random() * W) + 'px';
     layer.appendChild(el);
-    const w = el.offsetWidth, h = el.offsetHeight;
-    const maxLeft = Math.max(0, W - w);
-    let best = null;
-    for(let t = 0; t < 10; t++){
-      const left = Math.round(Math.random()*maxLeft), cx = left + w/2;
-      const dist = recent.length ? Math.min(...recent.map(x => Math.abs(x - cx))) : W;
-      if(!best || dist > best.dist) best = {left, cx, dist};
-    }
-    recent.push(best.cx); if(recent.length > 3) recent.shift();
-    const dur = 2600 + Math.random()*800;
-    const r0 = (Math.random()*8-4).toFixed(1), r1 = (Math.random()*4-2).toFixed(1);
-    el.style.left = best.left + 'px';
-    el.style.visibility = '';
+    const op = (0.55 + Math.random()*0.45).toFixed(2);
+    const sway = Math.random()*90 - 45, dur = 4200 + Math.random()*3200, delay = Math.random()*2600;
+    const rot = flake ? (Math.random()*240 - 120).toFixed(0) : 0;
     const anim = el.animate([
-      { transform: `translateY(${-h - 20}px) rotate(${r0}deg)`, opacity: 0 },
-      { opacity: 1, offset: 0.08 },
-      { opacity: 1, offset: 0.75 },
-      { transform: `translateY(${H + 20}px) rotate(${r1}deg)`, opacity: 0 }
-    ], { duration: dur, easing: 'cubic-bezier(.35,0,.65,1)', fill: 'forwards' });
+      { transform: 'translate(0px,-30px) rotate(0deg)', opacity: 0 },
+      { opacity: op, offset: 0.08 },
+      { transform: `translate(${(-sway/2).toFixed(0)}px,${Math.round(H*0.45)}px) rotate(${rot/2}deg)`, offset: 0.45 },
+      { opacity: op, offset: 0.85 },
+      { transform: `translate(${sway.toFixed(0)}px,${H + 30}px) rotate(${rot}deg)`, opacity: 0 }
+    ], { duration: dur, delay: delay, easing: 'linear', fill: 'both' });
     anim.onfinish = ()=> el.remove();
-  };
-  drop();
-  thanksRain._timer = setInterval(()=>{
-    if(k >= order.length){ clearInterval(thanksRain._timer); thanksRain._timer = null; return; }
-    drop();
-  }, THANKS_GAP_MS);
+  }
 }
 function rowColorLabel(i){ return isRgbRow(i) ? state.ledTypeOverride[i] : (state.diffusers[i].color || ''); }
 const LED_TYPES = ['Звичайна','Покращена','IP67','RGB','RGBW'];
@@ -1772,6 +1797,15 @@ function fiveVoltWarning(r){
 // Пластик → "З роз'ємом": БЖ до 36 Вт включно → 3м 0.3мм.кв, більше 36 Вт → 3м 0.5мм.кв;
 // Метал/IP67 → "Відрізок" 0.75мм.кв (10м)
 const CABLE_03_MAX_PSU_W = 36; // 18.11.2026: межа потужності БЖ для кабелю 0.3мм.кв
+// 20.12.2026: метраж кабелю кнопками 1 · 2 · 3 · 5 м; переріз «З роз'ємом» ставиться сам.
+// Кабелю 1 м 0,5 мм² у прайсі немає → для БЖ понад 36 Вт ставимо 2 м 0,5 мм²; 5 м — завжди 0,5 мм².
+const CABLE_METERS = [1, 2, 3, 5];
+function rozyomPick(m, psuW){
+  let sec = (psuW && psuW <= CABLE_03_MAX_PSU_W && m !== 5) ? '0.3' : '0.5';
+  if(m === 1 && sec === '0.5') return { size: '2м 0.5мм.кв', note: '1 м з перерізом 0,5 мм² у прайсі немає — поставлено 2 м 0,5 мм²' };
+  const size = `${m}м ${sec}мм.кв`;
+  return CABLE_ROZYOM[size] !== undefined ? { size } : { size: `3м ${sec}мм.кв` };
+}
 function applyDefaultCableForPsuType(psuW){
   if(state.systemVoltage === 5){
     // 5В — живлення від повербанка: USB-кабель з вимикачем
@@ -1779,7 +1813,7 @@ function applyDefaultCableForPsuType(psuW){
     state.cableSize = 'З вимикачем';
   } else if(state.psuType === 'Пластик'){
     state.cableType = "З роз'ємом";
-    state.cableSize = (psuW && psuW <= CABLE_03_MAX_PSU_W) ? "3м 0.3мм.кв" : "3м 0.5мм.кв";
+    state.cableSize = rozyomPick(state.cableMeters || 3, psuW).size;
   } else {
     state.cableType = 'Відрізок';
     state.cableSize = "0.75мм.кв (10м)";
@@ -1792,6 +1826,11 @@ const DIMMER_TABLE = [
   {amps:18, type:'З пультом', price:298},
   {amps:30, type:'З пультом', price:311},
 ];
+
+// Запас по струму для автопідбору димера: димер не має працювати на межі.
+// 20.12.2026: 20% (було 30%) → 12В: 6А до 7,5 м/п (5А × 1.2 = 6А), від 7,6 м — 18А; 24В: 6А до 15 м/п.
+const DIMMER_RESERVE = 1.2;
+const DIMMER_EPS = 1e-9; // похибка дробів: 7,5 м × 8 Вт / 12 В × 1,2 має дорівнювати 6 А
 
 const CABLE_ROZYOM = {"1м 0.3мм.кв":26,"2м 0.3мм.кв":37,"2м 0.5мм.кв":51,"3м 0.3мм.кв":63,"3м 0.5мм.кв":73,"5м 0.5мм.кв":116};
 const CABLE_VIDRIZOK = {"0.35мм.кв (10м)":133,"0.5мм.кв (10м)":172,"0.75мм.кв (10м)":224,"1.мм.кв (10м)":323};
@@ -1853,6 +1892,8 @@ const DEFAULTS = {
   psuEnabled: true, // вимикач «Додати блок живлення»
   dimmerChoice: '', // '' — не обрано (обов'язкове поле) | 'none' — без димера | 'auto' — автопідбір | 'm<індекс>' — конкретний з DIMMER_TABLE
   cableType: '', cableSize: '', cableManual: false,
+  cableMeters: 3, // 20.12.2026: метраж кабелю «З роз'ємом» (кнопки 1 · 2 · 3 · 5)
+  campaign: '', // 20.12.2026: РК (повна назва з Meta), необов'язково; '' — не вибрано
   cableLengthM: 0, // довжина кабелю «Відрізок», м (обов'язкова, з 31.10.2026: на вивіску йде частина відрізка 10 м)
   cableConnectorEnabled: false,
   typeCEnabled: false, // Кабель USB Type-C to 12V
@@ -2271,6 +2312,7 @@ function calculate(){
   const totalPowerW = totalLength * LED_POWER_PER_M;
   const requiredPsuW = totalPowerW * 1.2;
   const dimmerCurrentA = systemVoltage ? totalPowerW / systemVoltage : 0;
+  const dimmerRequiredA = dimmerCurrentA * DIMMER_RESERVE; // струм із запасом — для підбору димера
 
   // LED стрічка (бренд: Авто → NN_ з авто-переходом на PL_, або обраний вручну)
   const ledType = defaultLedType(systemVoltage);
@@ -2329,7 +2371,7 @@ function calculate(){
       dimmer = DIMMER_TABLE[+state.dimmerChoice.slice(1)] || null;
     } else if((state.totalLength||0) > 0){
       // найменший достатній струм; серед однакових — найдешевший (будь-який постачальник)
-      const cand = DIMMER_TABLE.filter(d => d.amps >= dimmerCurrentA && d.price > 0)
+      const cand = DIMMER_TABLE.filter(d => d.amps >= dimmerRequiredA - DIMMER_EPS && d.price > 0)
         .sort((a,b)=> a.amps - b.amps || a.price - b.price);
       dimmer = cand.length ? cand[0] : null;
       dimmerAuto = true;
@@ -2403,7 +2445,7 @@ function calculate(){
     pictureActive, pictureArea, pictureCost, extraMaterialArea, extraMaterialCost,
     millingLength, millingCost, assemblyUnitPrice, assemblyCost,
     diffuserCosts, diffuserSum, diffuserDelta,
-    systemVoltage, totalPowerW, requiredPsuW, dimmerCurrentA, psuSkipped, psuDisabled,
+    systemVoltage, totalPowerW, requiredPsuW, dimmerCurrentA, dimmerRequiredA, psuSkipped, psuDisabled,
     ledType, ledLines, ledCostTotal,
     psuWattage, psuPrice, psuFound, availWattages, psuBrandResolved, psuVoltageUsed, psuTypeUsed,
     dimmer, dimmerCost, dimmerAuto,
@@ -2542,6 +2584,7 @@ function render(){
   });
   const isMultiForType = state.partsMode === 'multi';
   document.getElementById('backlightPanel').classList.toggle('panel-inactive', !state.backlight.active);
+  document.getElementById('backlightPanel').style.display = state.backlight.active ? '' : 'none'; // 20.12.2026: неактивний розділ не показуємо
   document.getElementById('backlightInactiveNote').style.display = (!state.backlight.active && !isMultiForType) ? '' : 'none';
   document.getElementById('backlightAreaLabel').textContent = state.backlight.material || 'Матеріал';
   document.getElementById('backlightMaterial').value = state.backlight.material;
@@ -2562,6 +2605,7 @@ function render(){
   // Картина
   const picActive = r.pictureActive;
   document.getElementById('picturePanel').classList.toggle('panel-inactive', !picActive);
+  document.getElementById('picturePanel').style.display = picActive ? '' : 'none';
   document.getElementById('pictureInactiveNote').style.display = (!picActive && !isMultiForType) ? '' : 'none';
   const picSel = document.getElementById('pictureMaterial');
   const picOpts = Object.keys(PICTURE_PRICES);
@@ -2684,10 +2728,24 @@ function render(){
     ? 'Оберіть, чи потрібен димер: «Без димера», автопідбір або конкретний тип.'
     : state.dimmerChoice !== 'none'
     ? (r.dimmer
-        ? `Розрахунковий струм: <b>${fmt(r.dimmerCurrentA)} А</b> (за вольтажем системи ${r.systemVoltage}В)<br>${r.dimmerAuto ? 'Автопідбір' : 'Вибрано вручну'}: <b>${r.dimmer.type} до ${r.dimmer.amps}А</b> — ${fmt(r.dimmerCost)} грн`
+        ? `Розрахунковий струм: <b>${fmt(r.dimmerCurrentA)} А</b> (за вольтажем системи ${r.systemVoltage}В), із запасом ${Math.round((DIMMER_RESERVE-1)*100)}%: <b>${fmt(r.dimmerRequiredA)} А</b>${!r.dimmerAuto && r.dimmer.amps < r.dimmerRequiredA - DIMMER_EPS ? '<br><span style="color:var(--red)">⚠ Обраний димер слабший за потрібний струм із запасом — буде працювати на межі.</span>' : ''}<br>${r.dimmerAuto ? 'Автопідбір' : 'Вибрано вручну'}: <b>${r.dimmer.type} до ${r.dimmer.amps}А</b> — ${fmt(r.dimmerCost)} грн`
         : (state.dimmerChoice !== 'auto' ? 'Не знайдено відповідного димера.' : 'Очікую довжину неону — після її введення димер підбереться і порахується автоматично.'))
     : 'Димер не додається.';
 
+  // 20.12.2026: РК кнопками
+  renderCampaigns();
+  // 20.12.2026: метраж кабелю кнопками
+  const mOn = state.cableType === "З роз'ємом" || state.cableType === 'Відрізок';
+  document.getElementById('cableMetersRow').style.display = mOn ? 'flex' : 'none';
+  [...document.getElementById('cableMetersToggle').children].forEach(b=>{
+    const m = +b.dataset.m;
+    b.classList.toggle('active', state.cableType === 'Відрізок' ? state.cableLengthM === m : state.cableMeters === m);
+  });
+  const subst = state.cableType === "З роз'ємом" && state.cableMeters === 1 && /^2м/.test(state.cableSize);
+  document.getElementById('cableMetersNote').innerHTML = !mOn ? ''
+    : state.cableType === 'Відрізок'
+      ? (state.cableLengthM > 0 ? `Відрізок ${state.cableSize.replace(' (10м)','')} · ${fmt(state.cableLengthM)} м · ${fmt(r.cableCost)} грн` : '<span class="warn">Оберіть довжину відрізка</span>')
+      : `${state.cableType} · ${state.cableSize} · ${fmt(r.cableCost)} грн${subst ? '<br><span class="warn">⚠ 1 м з перерізом 0,5 мм² у прайсі немає — поставлено 2 м</span>' : ''}`;
   // Cable note
   document.getElementById('cableLengthField').style.display = state.cableType === 'Відрізок' ? 'flex' : 'none';
   setFieldValue('cableLength', state.cableLengthM);
@@ -3444,7 +3502,32 @@ document.getElementById('dimmerChoice').addEventListener('change', e=>{
   render();
 });
 document.getElementById('cableType').addEventListener('change', e=>{ state.cableType = e.target.value; state.cableSize=''; state.cableManual = true; render(); });
-document.getElementById('cableSize').addEventListener('change', e=>{ state.cableSize = e.target.value; state.cableManual = true; render(); });
+document.getElementById('cableSize').addEventListener('change', e=>{ state.cableSize = e.target.value; state.cableManual = true; if(state.cableType === "З роз'ємом"){ const m = parseInt(state.cableSize, 10); if(m) state.cableMeters = m; } render(); });
+// 20.12.2026: кнопки метражу кабелю
+document.getElementById('cableMetersToggle').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-m]'); if(!b) return;
+  const m = +b.dataset.m;
+  if(state.cableType === 'Відрізок'){
+    state.cableLengthM = m;
+    const el = document.getElementById('cableLength'); el.value = String(m); el.classList.remove('input-error');
+    const st = document.getElementById('sendStatus');
+    if(st.textContent === 'Вкажіть довжину кабелю'){ st.className = 'send-status'; st.textContent = ''; }
+  } else if(state.cableType === "З роз'ємом"){
+    state.cableMeters = m;
+    if(state.cableManual){
+      const sec = (state.cableSize.match(/(0\.\d)мм/) || [])[1];
+      const same = sec ? `${m}м ${sec}мм.кв` : '';
+      state.cableSize = (same && CABLE_ROZYOM[same] !== undefined) ? same : rozyomPick(m, calculate().psuWattage).size;
+    }
+  }
+  render();
+});
+// 20.12.2026: РК — необов'язково; повторний тап знімає вибір
+document.getElementById('rkToggle').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-camp]'); if(!b) return;
+  state.campaign = state.campaign === b.dataset.camp ? '' : b.dataset.camp;
+  render();
+});
 document.getElementById('cablePositionActive').addEventListener('change', e=>{ state.cablePositionActive = e.target.checked; render(); });
 document.getElementById('cableConnectorActive').addEventListener('change', e=>{ state.cableConnectorEnabled = e.target.checked; render(); });
 document.getElementById('typeCActive').addEventListener('change', e=>{ state.typeCEnabled = e.target.checked; render(); });
@@ -3840,6 +3923,8 @@ function buildOblikPayload(r){
   row['Ключ розрахунку'] = calcKey;
   row['Версія'] = calcVersion;
   row['Відбиток'] = fingerprint;
+  // 20.12.2026: РК — після відбитка (у «Дубль» не впливає); без РК канал лишається порожнім («❗ канал» у додатку)
+  if(state.campaign){ row['Канал'] = 'Реклама Meta'; row['Кампанія'] = state.campaign; }
   return { schema: 'oblik-1', secret: OBLIK_SECRET, row, lines };
 }
 
@@ -4426,8 +4511,31 @@ function setPriceSrcChip(){
   else if(PRICE_SOURCE.kind === 'cache'){ el.className = 'price-src-chip warn'; el.textContent = '⚠ Облік недоступний — ціни від ' + ds; el.title = 'Рахую останніми завантаженими цінами'; }
   else { el.className = 'price-src-chip warn'; el.textContent = '⚠ Облік недоступний — вбудовані ціни'; el.title = 'Ціни можуть бути застарілі'; }
 }
+// 20.12.2026: діючі РК з «Довідників» («У списку прорахунку» = статус «активна»); приходять разом з цінами
+let CAMPAIGNS = [];
+// Коротка назва РК для кнопки — так само, як у додатку (Сторінка Обліку, campShort)
+function campShort(n){
+  const t = String(n || '');
+  if(/павер|на пов/i.test(t)) return 'Павер';
+  if(/game\s*zone/i.test(t)) return 'GameZone';
+  if(/спікер|speaker/i.test(t)) return 'Спікер';
+  return t.replace(/[\s|]+$/, '').replace(/^\d+\s*/, '').replace(/\[[^\]]*\]\s*/g, '').replace(/[\s\/|-]*\d{2}\.\d{2}\.\d{4}\s*$/, '').replace(/^[\s\/|-]+|[\s\/|-]+$/g, '').trim() || t;
+}
+function renderCampaigns(){
+  const row = document.getElementById('rkRow'), box = document.getElementById('rkToggle');
+  if(!row || !box) return;
+  if(state.campaign && CAMPAIGNS.length && !CAMPAIGNS.includes(state.campaign)) state.campaign = '';
+  row.style.display = CAMPAIGNS.length ? 'flex' : 'none';
+  const sig = CAMPAIGNS.join('|');
+  if(box.dataset.sig !== sig){
+    box.innerHTML = CAMPAIGNS.map(c => `<button type="button" data-camp="${c.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" title="${c.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}">${campShort(c).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</button>`).join('');
+    box.dataset.sig = sig;
+  }
+  [...box.children].forEach(b => b.classList.toggle('active', b.dataset.camp === state.campaign));
+}
 function applyOblikData(data, kind){
   applyPriceSnapshotData(oblikItemsToSnapshot(data));
+  if(Array.isArray(data.campaigns)) CAMPAIGNS = data.campaigns.map(c => String(c || '').trim()).filter(c => c && !/не знаю/i.test(c)); // «Не знаю, з якої» — лише в додатку
   PRICE_SOURCE = { kind: kind, date: data.updated || null };
 }
 (function loadPricesOnStart(){
