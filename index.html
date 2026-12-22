@@ -1029,7 +1029,7 @@
             <input type="text" class="readonly" id="materialArea" value="0" readonly>
             <div class="auto-note" id="materialPriceNote"></div>
             <label style="margin-top:6px;">Ціна за м², грн</label>
-            <input type="text" inputmode="decimal" id="materialPriceInput" value="1900">
+            <input type="text" inputmode="decimal" id="materialPriceInput" value="2100">
           </div>
           <div class="field">
             <label>Фрезерування, м/п <span class="val">(авто)</span></label>
@@ -1054,7 +1054,8 @@
           <div class="field">
             <label>Спосіб фрезерування</label>
             <div class="toggle-group" id="millingModeToggle">
-              <button data-val="Аутсорс" class="active">Аутсорс</button>
+              <button data-val="Віталій" class="active">Віталій</button>
+              <button data-val="Діма">Діма</button>
               <button data-val="Свій ЧПУ">Свій ЧПУ</button>
             </div>
           </div>
@@ -1062,7 +1063,7 @@
 
         <div class="row" id="millingOutsourceRow" style="margin-top:10px;">
           <div class="field">
-            <label>Ціна фрезерування (аутсорс), грн <span class="val">(авто за найдовшою стороною, можна змінити)</span></label>
+            <label>Ціна фрезерування (Віталій), грн <span class="val">(авто за найдовшою стороною, можна змінити)</span></label>
             <input type="text" inputmode="decimal" id="millingOutsourcePriceInput" value="300">
             <div class="auto-note" id="millingOutsourceNote"></div>
           </div>
@@ -1070,7 +1071,7 @@
 
         <div class="row" id="millingOwnCncRow" style="margin-top:10px; display:none;">
           <div class="field">
-            <label>Ціна за м/п (свій ЧПУ), грн</label>
+            <label id="millingPriceLabel">Ціна за м/п (свій ЧПУ), грн</label>
             <input type="text" inputmode="decimal" id="millingPriceInput" value="25">
           </div>
         </div>
@@ -1431,7 +1432,7 @@ const OBLIK_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzykvlLsPOiGW
 const OBLIK_SECRET = 'sEq7ZaRfOUhWeFJYFfOiUyiE';
 let calcKey = '';      // ключ розрахунку: новий при відкритті сторінки й після «Скинути все»
 // Версія калькулятора — міняти тут при кожному оновленні (показується на картці розрахунку і внизу сторінки)
-const CALC_BUILD_VERSION = '20.12.2026';
+const CALC_BUILD_VERSION = '22.12.2026';
 document.addEventListener('DOMContentLoaded', ()=>{
   const a = document.getElementById('calcVersionLabel'); if(a) a.textContent = 'Калькулятор NeonSpace · версія ' + CALC_BUILD_VERSION;
   const b = document.getElementById('footerVersion'); if(b) b.textContent = 'NeonSpace · Виробничий калькулятор · версія ' + CALC_BUILD_VERSION;
@@ -1447,10 +1448,16 @@ newCalcKey();
 /* ============ ДОВІДКОВІ ТАБЛИЦІ (Блок C з Excel) ============ */
 
 const LED_POWER_PER_M = 8; // Вт на 1 м/п
-let MATERIAL_PRICE_5MM = 1900; // грн за м² (редаговано користувачем)
+let MATERIAL_PRICE_5MM = 2100; // грн за м² — Віталій і Свій ЧПУ (22.12.2026: було 1900)
 let MILLING_PRICE = 25; // грн за м/п (редаговано користувачем, тариф "Свій ЧПУ")
+// 22.12.2026: Діма — свій акрил і своя ціна за м/п («Прайс»: Фрезерування · «Діма» і «Діма · акрил 5 мм»)
+let DIMA_MATERIAL_PRICE = 2700; // грн за м²
+let DIMA_MILLING_PRICE = 55; // грн за м/п
+// Чинні ціни для обраного способу фрезерування
+function acrylicPrice(){ return state.millingMode === 'Діма' ? DIMA_MATERIAL_PRICE : MATERIAL_PRICE_5MM; }
+function millingMeterPrice(){ return state.millingMode === 'Діма' ? DIMA_MILLING_PRICE : MILLING_PRICE; }
 
-// Тарифи фрезерування "Аутсорс" — за найдовшою стороною виробу (без припуску), мм
+// Тарифи фрезерування "Віталій" (до 22.12.2026 — "Аутсорс") — за найдовшою стороною виробу (без припуску), мм
 let OUTSOURCE_MILLING_TIERS = [
   {max:500, price:300},   // 0–500 мм
   {max:1000, price:500},  // 500–1000 мм
@@ -1875,7 +1882,7 @@ const DEFAULTS = {
     { name: '', widthCm: 0, heightCm: 0, assemblyCount: 0, length: 0, mountQty: 0 },
     { name: '', widthCm: 0, heightCm: 0, assemblyCount: 0, length: 0, mountQty: 0 },
   ],
-  millingMode: 'Аутсорс', // 'Аутсорс' | 'Свій ЧПУ' — за замовчуванням Аутсорс для будь-якого способу розрахунку
+  millingMode: 'Віталій', // 'Віталій' | 'Діма' | 'Свій ЧПУ' — за замовчуванням Віталій для будь-якого способу розрахунку
   millingOutsourcePrice: 300,
   millingOutsourceManual: false, // чи змінено ціну аутсорсу вручну (інакше підбирається автоматично за найдовшою стороною)
   assemblyCount: 0,
@@ -2270,7 +2277,7 @@ function calculate(){
     ? state.parts.some(p => (p.widthCm||0) > 0 || (p.heightCm||0) > 0)
     : ((state.widthCm||0) > 0 || (state.heightCm||0) > 0);
   const materialArea = isMultiPart ? partsAgg.materialArea : (hasSize ? ((state.widthCm||0) + 3) * ((state.heightCm||0) + 3) / 10000 : 0);
-  const materialCost = materialArea * MATERIAL_PRICE_5MM;
+  const materialCost = materialArea * acrylicPrice();
 
   // Контражур (опційний): площа підложки — та сама формула, що й матеріал
   const backlightArea = (!isMultiPart && hasSize) ? ((state.widthCm||0) + 3) * ((state.heightCm||0) + 3) / 10000 : 0;
@@ -2294,9 +2301,9 @@ function calculate(){
   // Фрезерування: довжина неону + периметрові доріжки (Ш×3 + В×3), переведені в м/п
   // (у режимі "Декілька частин" — сума фрезерування по кожній частині окремо)
   const millingLength = isMultiPart ? partsAgg.millingLength : (totalLength + widthM*3 + heightM*3);
-  const millingCost = state.millingMode === 'Свій ЧПУ'
-    ? millingLength * MILLING_PRICE
-    : (state.millingOutsourcePrice || 0); // Аутсорс — фіксована ціна за тарифом площі
+  const millingCost = state.millingMode !== 'Віталій'
+    ? millingLength * millingMeterPrice()
+    : (state.millingOutsourcePrice || 0); // Віталій — фіксована ціна за тарифом площі
 
   // Збірка: ціна за елемент залежить від типу монтажу
   const assemblyUnitPrice = ASSEMBLY_PRICE[state.mount] || ASSEMBLY_PRICE['Внутрішній'];
@@ -2396,7 +2403,7 @@ function calculate(){
   let mountHwCost = 0;
   if(state.mountHwType === 'Підставка акрил'){
     const w = state.mountHwWidth||0, h = state.mountHwHeight||0;
-    mountHwCost = (w * h / 10000) * MATERIAL_PRICE_5MM;
+    mountHwCost = (w * h / 10000) * acrylicPrice();
   } else if(state.mountHwType && state.mountHwType !== MOUNT_HW_NONE){
     const effQty = MOUNT_HW_NO_QTY.includes(state.mountHwType) ? 1 : (state.mountHwQty||0);
     mountHwCost = effQty * (MOUNT_HW_PRICE[state.mountHwType]||0);
@@ -2517,7 +2524,7 @@ function render(){
 
   buildCableSizeOptions();
 
-  // Спосіб фрезерування: підбираємо ціну Аутсорсу за найдовшою стороною ДО calculate(),
+  // Спосіб фрезерування: підбираємо ціну Віталія за найдовшою стороною ДО calculate(),
   // щоб підсумкові суми в цьому ж рендері вже враховували актуальний тариф,
   // а не значення з попереднього рендеру.
   const isMultiPartR = state.partsMode === 'multi';
@@ -2540,15 +2547,16 @@ function render(){
   const millingOversizeWarn = millingOversize
     ? `<br><span style="color:var(--amber)">⚠ Найдовша сторона понад ${OUTSOURCE_MILLING_MAX_SIDE_MM} мм — тариф для такого розміру не визначено, підставлено ${OUTSOURCE_MILLING_TIERS[OUTSOURCE_MILLING_TIERS.length-1].price} грн. Уточніть ціну у фрезерувальника і вкажіть її вручну.</span>`
     : '';
-  if(state.millingMode === 'Аутсорс' && !state.millingOutsourceManual){
+  if(state.millingMode === 'Віталій' && !state.millingOutsourceManual){
     state.millingOutsourcePrice = millingTierPriceForRender;
   }
 
   const r = calculate();
 
   // поля цін у картці «Матеріал» показують актуальні ціни (після зміни користувача / редактора цін)
-  setFieldValue('materialPriceInput', MATERIAL_PRICE_5MM);
-  setFieldValue('millingPriceInput', MILLING_PRICE);
+  setFieldValue('materialPriceInput', acrylicPrice());
+  setFieldValue('millingPriceInput', millingMeterPrice());
+  document.getElementById('millingPriceLabel').textContent = `Ціна за м/п (${state.millingMode === 'Діма' ? 'Діма' : 'свій ЧПУ'}), грн`;
 
   // авто-поля матеріалу / фрезерування
   document.getElementById('materialArea').value = fmt(r.materialArea) + ' м²';
@@ -2557,17 +2565,17 @@ function render(){
     : `Формула: (Ширина+3)×(Висота+3)/10000`;
   document.getElementById('millingLength').value = fmt(r.millingLength) + ' м/п';
   document.getElementById('millingPriceNote').innerHTML = isMultiPartR
-    ? `Сума фрезерування двох частин: (Довжина + Ш×3 + В×3) для кожної частини. <span style="color:var(--muted)">Довідково — при Аутсорсі на ціну фрезерування не впливає, рахується лише за найдовшою стороною.</span>`
-    : (state.millingMode === 'Аутсорс'
-      ? `Формула: Довжина неону + Ширина×3 + Висота×3. <span style="color:var(--muted)">Довідково — при Аутсорсі на ціну фрезерування не впливає, рахується лише за найдовшою стороною.</span>`
+    ? `Сума фрезерування двох частин: (Довжина + Ш×3 + В×3) для кожної частини.${state.millingMode === 'Віталій' ? ' <span style="color:var(--muted)">Довідково — у Віталія на ціну не впливає, рахується лише за найдовшою стороною.</span>' : ''}`
+    : (state.millingMode === 'Віталій'
+      ? `Формула: Довжина неону + Ширина×3 + Висота×3. <span style="color:var(--muted)">Довідково — у Віталія на ціну не впливає, рахується лише за найдовшою стороною.</span>`
       : `Формула: Довжина неону + Ширина×3 + Висота×3`);
 
-  // Спосіб фрезерування: Аутсорс (тариф за найдовшою стороною) / Свій ЧПУ (за м/п)
+  // Спосіб фрезерування: Віталій (тариф за найдовшою стороною) / Діма, Свій ЧПУ (за м/п)
   [...document.getElementById('millingModeToggle').children].forEach(b=>{
     b.classList.toggle('active', b.dataset.val === state.millingMode);
   });
-  document.getElementById('millingOutsourceRow').style.display = state.millingMode === 'Аутсорс' ? 'flex' : 'none';
-  document.getElementById('millingOwnCncRow').style.display = state.millingMode === 'Свій ЧПУ' ? 'flex' : 'none';
+  document.getElementById('millingOutsourceRow').style.display = state.millingMode === 'Віталій' ? 'flex' : 'none';
+  document.getElementById('millingOwnCncRow').style.display = state.millingMode !== 'Віталій' ? 'flex' : 'none';
 
   setFieldValue('millingOutsourcePriceInput', state.millingOutsourcePrice);
   document.getElementById('millingOutsourceNote').innerHTML = state.millingOutsourceManual
@@ -2757,7 +2765,7 @@ function render(){
   document.getElementById('mountHwNote').innerHTML = (state.mountHwType === MOUNT_HW_NONE
     ? 'Кріплення не потрібне — <b>0 грн</b>'
     : state.mountHwType === 'Підставка акрил'
-    ? `${fmt(state.mountHwWidth)}×${fmt(state.mountHwHeight)} см × ${MATERIAL_PRICE_5MM} грн/м² = <b>${fmt(r.mountHwCost)} грн</b>`
+    ? `${fmt(state.mountHwWidth)}×${fmt(state.mountHwHeight)} см × ${acrylicPrice()} грн/м² = <b>${fmt(r.mountHwCost)} грн</b>`
     : state.mountHwType
       ? (MOUNT_HW_NO_QTY.includes(state.mountHwType)
           ? `${state.mountHwType} (одиниця) — <b>${fmt(r.mountHwCost)} грн</b>`
@@ -3553,7 +3561,8 @@ document.getElementById('mountHwType').addEventListener('change', e=>{
 });
 
 document.getElementById('materialPriceInput').addEventListener('input', e=>{
-  MATERIAL_PRICE_5MM = parseNum(e.target.value) || 0;
+  const v = parseNum(e.target.value) || 0;
+  if(state.millingMode === 'Діма') DIMA_MATERIAL_PRICE = v; else MATERIAL_PRICE_5MM = v;
   render();
 });
 
@@ -3600,7 +3609,8 @@ document.getElementById('backlightPriceInput').addEventListener('input', e=>{
   render();
 });
 document.getElementById('millingPriceInput').addEventListener('input', e=>{
-  MILLING_PRICE = parseNum(e.target.value) || 0;
+  const v = parseNum(e.target.value) || 0;
+  if(state.millingMode === 'Діма') DIMA_MILLING_PRICE = v; else MILLING_PRICE = v;
   render();
 });
 
@@ -3888,7 +3898,7 @@ function buildOblikPayload(r){
     lines.push({pos, variant: variant||'', volt: volt||'', power: power||'', brand: brand||'', color: color||'',
                 qty: Math.round(qty * 10000) / 10000, unit, price: Math.round(price * 10000) / 10000});
   };
-  L('Акрил', '5 мм', '', '', '', '', r.materialArea, 'м²', MATERIAL_PRICE_5MM);
+  L('Акрил', '5 мм', '', '', '', '', r.materialArea, 'м²', acrylicPrice());
   if(state.backlight.active && state.backlight.material){
     const [p, v] = splitMaterial(state.backlight.material);
     L(p, v, '', '', '', '', r.backlightArea, 'м²', state.backlight.price || 0);
@@ -3912,7 +3922,7 @@ function buildOblikPayload(r){
   if(r.connectorCost > 0) L("З'єднувач", '', '', '', '', '', 1, 'шт', r.connectorCost);
   if(r.typeCCost > 0) L('Кабель Type-C to 12V', '', '', '', '', '', 1, 'шт', r.typeCCost);
   if(state.mountHwType === 'Підставка акрил'){
-    L('Акрил', '5 мм', '', '', '', '', (state.mountHwWidth||0) * (state.mountHwHeight||0) / 10000, 'м²', MATERIAL_PRICE_5MM);
+    L('Акрил', '5 мм', '', '', '', '', (state.mountHwWidth||0) * (state.mountHwHeight||0) / 10000, 'м²', acrylicPrice());
   } else if(state.mountHwType && state.mountHwType !== MOUNT_HW_NONE){
     const noQty = MOUNT_HW_NO_QTY.includes(state.mountHwType);
     L(state.mountHwType, '', '', '', '', '', noQty ? 1 : (state.mountHwQty || 0), noQty ? 'компл' : 'шт', MOUNT_HW_PRICE[state.mountHwType] || 0);
@@ -4141,6 +4151,8 @@ const PE_REFS = {
 const PE_PRIMITIVE_GETTERS = {
   MATERIAL_PRICE_5MM: () => MATERIAL_PRICE_5MM,
   MILLING_PRICE: () => MILLING_PRICE,
+  DIMA_MATERIAL_PRICE: () => DIMA_MATERIAL_PRICE,
+  DIMA_MILLING_PRICE: () => DIMA_MILLING_PRICE,
   SEALANT_TUBE_PRICE: () => SEALANT_TUBE_PRICE,
   CONNECTOR_PRICE: () => CONNECTOR_PRICE,
   TYPEC_CABLE_PRICE: () => TYPEC_CABLE_PRICE,
@@ -4153,6 +4165,8 @@ const PE_PRIMITIVE_GETTERS = {
 const PE_PRIMITIVE_SETTERS = {
   MATERIAL_PRICE_5MM: v => { MATERIAL_PRICE_5MM = v==null? 0 : v; },
   MILLING_PRICE: v => { MILLING_PRICE = v==null? 0 : v; },
+  DIMA_MATERIAL_PRICE: v => { DIMA_MATERIAL_PRICE = v==null? 0 : v; },
+  DIMA_MILLING_PRICE: v => { DIMA_MILLING_PRICE = v==null? 0 : v; },
   SEALANT_TUBE_PRICE: v => { SEALANT_TUBE_PRICE = v==null? 0 : v; },
   CONNECTOR_PRICE: v => { CONNECTOR_PRICE = v==null? 0 : v; },
   TYPEC_CABLE_PRICE: v => { TYPEC_CABLE_PRICE = v==null? 0 : v; },
@@ -4189,14 +4203,16 @@ function buildPriceEditorHTML(){
   let html = '';
 
   html += `<details class="pe-card" open>
-    <summary>Акрил і фрезерування <span class="pe-sub">матеріал, свій ЧПУ, аутсорс</span></summary>
+    <summary>Акрил і фрезерування <span class="pe-sub">матеріал, Віталій, Діма, свій ЧПУ</span></summary>
     <div class="pe-card-body">
       <div class="pe-grid">
         ${pePrimField('Акрил 5мм, грн/м²', 'MATERIAL_PRICE_5MM', PE_PRIMITIVE_GETTERS.MATERIAL_PRICE_5MM())}
         ${pePrimField('Фрезерування (свій ЧПУ), грн/м.п.', 'MILLING_PRICE', PE_PRIMITIVE_GETTERS.MILLING_PRICE())}
+        ${pePrimField('Діма: акрил 5мм, грн/м²', 'DIMA_MATERIAL_PRICE', PE_PRIMITIVE_GETTERS.DIMA_MATERIAL_PRICE())}
+        ${pePrimField('Діма: фрезерування, грн/м.п.', 'DIMA_MILLING_PRICE', PE_PRIMITIVE_GETTERS.DIMA_MILLING_PRICE())}
       </div>
       <div class="pe-subgroup" style="margin-top:14px;">
-        <div class="pe-subgroup-title">Аутсорс-фрезерування — тариф за найдовшою стороною виробу</div>
+        <div class="pe-subgroup-title">Фрезерування, Віталій — тариф за найдовшою стороною виробу</div>
         <div class="pe-grid">
           ${OUTSOURCE_MILLING_TIERS.map((t,i)=>{
             const prevMax = i>0 ? OUTSOURCE_MILLING_TIERS[i-1].max : 0;
@@ -4348,7 +4364,7 @@ function buildPriceEditorHTML(){
 
 function getPriceSnapshot(){
   return {
-    MATERIAL_PRICE_5MM, MILLING_PRICE, SEALANT_TUBE_PRICE, CONNECTOR_PRICE, TYPEC_CABLE_PRICE,
+    MATERIAL_PRICE_5MM, MILLING_PRICE, DIMA_MATERIAL_PRICE, DIMA_MILLING_PRICE, SEALANT_TUBE_PRICE, CONNECTOR_PRICE, TYPEC_CABLE_PRICE,
     FIXED_COSTS, FIXED_COSTS_PERIOD, FIXED_COSTS_2, DESIRED_MARGIN, PRICE_FLUCTUATION_MARKUP,
     OUTSOURCE_MILLING_TIERS: JSON.parse(JSON.stringify(OUTSOURCE_MILLING_TIERS)),
     ASSEMBLY_PRICE: JSON.parse(JSON.stringify(ASSEMBLY_PRICE)),
@@ -4371,6 +4387,8 @@ function applyPriceSnapshotData(snap){
   if(!snap) return;
   if(snap.MATERIAL_PRICE_5MM!=null) MATERIAL_PRICE_5MM = snap.MATERIAL_PRICE_5MM;
   if(snap.MILLING_PRICE!=null) MILLING_PRICE = snap.MILLING_PRICE;
+  if(snap.DIMA_MATERIAL_PRICE!=null) DIMA_MATERIAL_PRICE = snap.DIMA_MATERIAL_PRICE;
+  if(snap.DIMA_MILLING_PRICE!=null) DIMA_MILLING_PRICE = snap.DIMA_MILLING_PRICE;
   if(snap.SEALANT_TUBE_PRICE!=null) SEALANT_TUBE_PRICE = snap.SEALANT_TUBE_PRICE;
   if(snap.CONNECTOR_PRICE!=null) CONNECTOR_PRICE = snap.CONNECTOR_PRICE;
   if(snap.TYPEC_CABLE_PRICE!=null) TYPEC_CABLE_PRICE = snap.TYPEC_CABLE_PRICE;
@@ -4476,7 +4494,8 @@ function oblikItemsToSnapshot(data){
     else if(pos === 'Картина'){ snap.PICTURE_PRICES[v] = p; }
     else if(pos === 'Фрезерування'){
       const m = v.match(/до\s*(\d+)/);
-      if(m) tiers.push({max:+m[1], price:p});
+      if(/Діма/i.test(v)){ if(/акрил/i.test(v)) snap.DIMA_MATERIAL_PRICE = p; else snap.DIMA_MILLING_PRICE = p; }
+      else if(m) tiers.push({max:+m[1], price:p});
       else if(/ЧПУ/.test(v)) snap.MILLING_PRICE = p;
     } else if(pos === 'Збірка'){ snap.ASSEMBLY_PRICE[v] = p; }
     else if(pos === 'Кабель'){
