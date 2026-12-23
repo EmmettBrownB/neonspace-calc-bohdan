@@ -62,8 +62,8 @@
   /* ===== Header / hero ===== */
   .hero{
     position: relative;
-    padding: 30px 26px 26px;
-    margin-bottom: 22px;
+    padding: 10px 16px;
+    margin-bottom: 14px;
     border-radius: var(--radius);
     background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), var(--panel);
     border: 1px solid var(--line);
@@ -81,8 +81,8 @@
     letter-spacing: .18em;
     color: var(--cyan);
     text-transform: uppercase;
-    margin-bottom: 10px;
   }
+  @media (max-width:640px){ .eyebrow{ font-size: 10px; letter-spacing: .06em; } }
   h1{
     font-family:'Unbounded', sans-serif;
     font-weight: 800;
@@ -576,7 +576,6 @@
   #mainGrid.compact-mode #materialMillingRow,
   #mainGrid.compact-mode #millingModeRow,
   #mainGrid.compact-mode #millingOutsourceRow,
-  #mainGrid.compact-mode #millingOwnCncRow,
   #mainGrid.compact-mode #diffuserCheck,
   #mainGrid.compact-mode #ledHeaderRow,
   #mainGrid.compact-mode #ledBrandRow,
@@ -729,8 +728,7 @@
 <div class="wrap">
 
   <div class="hero">
-    <div class="eyebrow">NeonSpace · Виробництво</div>
-    <h1>Виробничий калькулятор неонових вивісок</h1>
+    <div class="eyebrow">NeonSpace · Виробництво · <span id="heroVersion"></span></div>
     <input type="file" accept=".svg,image/svg+xml" id="svgFileInputMode" style="display:none;">
   </div>
 
@@ -1029,12 +1027,21 @@
             <input type="text" class="readonly" id="materialArea" value="0" readonly>
             <div class="auto-note" id="materialPriceNote"></div>
             <label style="margin-top:6px;">Ціна за м², грн</label>
-            <input type="text" inputmode="decimal" id="materialPriceInput" value="2100">
+            <input type="text" inputmode="decimal" id="materialPriceInput" value="2700">
           </div>
           <div class="field">
             <label>Фрезерування, м/п <span class="val">(авто)</span></label>
             <input type="text" class="readonly" id="millingLength" value="0" readonly>
             <div class="auto-note" id="millingPriceNote"></div>
+            <div id="millingMeterPriceField">
+              <label style="margin-top:6px;">Ціна за м/п, грн</label>
+              <input type="text" inputmode="decimal" id="millingPriceInput" value="55">
+            </div>
+            <div id="millingOutsourceRow" style="display:none;">
+              <label style="margin-top:6px;">Ціна Віталія за розміром, грн <span class="val">(авто)</span></label>
+              <input type="text" inputmode="decimal" id="millingOutsourcePriceInput" value="0">
+              <div class="auto-note" id="millingOutsourceNote"></div>
+            </div>
           </div>
         </div>
 
@@ -1054,25 +1061,10 @@
           <div class="field">
             <label>Спосіб фрезерування</label>
             <div class="toggle-group" id="millingModeToggle">
-              <button data-val="Віталій" class="active">Віталій</button>
-              <button data-val="Діма">Діма</button>
+              <button data-val="Діма" class="active">Діма</button>
+              <button data-val="Віталій">Віталій</button>
               <button data-val="Свій ЧПУ">Свій ЧПУ</button>
             </div>
-          </div>
-        </div>
-
-        <div class="row" id="millingOutsourceRow" style="margin-top:10px;">
-          <div class="field">
-            <label>Ціна фрезерування (Віталій), грн <span class="val">(авто за найдовшою стороною, можна змінити)</span></label>
-            <input type="text" inputmode="decimal" id="millingOutsourcePriceInput" value="300">
-            <div class="auto-note" id="millingOutsourceNote"></div>
-          </div>
-        </div>
-
-        <div class="row" id="millingOwnCncRow" style="margin-top:10px; display:none;">
-          <div class="field">
-            <label id="millingPriceLabel">Ціна за м/п (свій ЧПУ), грн</label>
-            <input type="text" inputmode="decimal" id="millingPriceInput" value="25">
           </div>
         </div>
 
@@ -1432,8 +1424,9 @@ const OBLIK_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzykvlLsPOiGW
 const OBLIK_SECRET = 'sEq7ZaRfOUhWeFJYFfOiUyiE';
 let calcKey = '';      // ключ розрахунку: новий при відкритті сторінки й після «Скинути все»
 // Версія калькулятора — міняти тут при кожному оновленні (показується на картці розрахунку і внизу сторінки)
-const CALC_BUILD_VERSION = '22.12.2026';
+const CALC_BUILD_VERSION = '23.12.2026';
 document.addEventListener('DOMContentLoaded', ()=>{
+  const h = document.getElementById('heroVersion'); if(h) h.textContent = 'версія ' + CALC_BUILD_VERSION;
   const a = document.getElementById('calcVersionLabel'); if(a) a.textContent = 'Калькулятор NeonSpace · версія ' + CALC_BUILD_VERSION;
   const b = document.getElementById('footerVersion'); if(b) b.textContent = 'NeonSpace · Виробничий калькулятор · версія ' + CALC_BUILD_VERSION;
 });
@@ -1449,7 +1442,7 @@ newCalcKey();
 
 const LED_POWER_PER_M = 8; // Вт на 1 м/п
 let MATERIAL_PRICE_5MM = 2100; // грн за м² — Віталій і Свій ЧПУ (22.12.2026: було 1900)
-let MILLING_PRICE = 25; // грн за м/п (редаговано користувачем, тариф "Свій ЧПУ")
+let MILLING_PRICE = 55; // грн за м/п (редаговано користувачем, тариф "Свій ЧПУ")
 // 22.12.2026: Діма — свій акрил і своя ціна за м/п («Прайс»: Фрезерування · «Діма» і «Діма · акрил 5 мм»)
 let DIMA_MATERIAL_PRICE = 2700; // грн за м²
 let DIMA_MILLING_PRICE = 55; // грн за м/п
@@ -1882,7 +1875,7 @@ const DEFAULTS = {
     { name: '', widthCm: 0, heightCm: 0, assemblyCount: 0, length: 0, mountQty: 0 },
     { name: '', widthCm: 0, heightCm: 0, assemblyCount: 0, length: 0, mountQty: 0 },
   ],
-  millingMode: 'Віталій', // 'Віталій' | 'Діма' | 'Свій ЧПУ' — за замовчуванням Віталій для будь-якого способу розрахунку
+  millingMode: 'Діма', // 'Віталій' | 'Діма' | 'Свій ЧПУ' — з 23.12.2026 за замовчуванням Діма (було Віталій)
   millingOutsourcePrice: 300,
   millingOutsourceManual: false, // чи змінено ціну аутсорсу вручну (інакше підбирається автоматично за найдовшою стороною)
   assemblyCount: 0,
@@ -2556,7 +2549,6 @@ function render(){
   // поля цін у картці «Матеріал» показують актуальні ціни (після зміни користувача / редактора цін)
   setFieldValue('materialPriceInput', acrylicPrice());
   setFieldValue('millingPriceInput', millingMeterPrice());
-  document.getElementById('millingPriceLabel').textContent = `Ціна за м/п (${state.millingMode === 'Діма' ? 'Діма' : 'свій ЧПУ'}), грн`;
 
   // авто-поля матеріалу / фрезерування
   document.getElementById('materialArea').value = fmt(r.materialArea) + ' м²';
@@ -2574,8 +2566,8 @@ function render(){
   [...document.getElementById('millingModeToggle').children].forEach(b=>{
     b.classList.toggle('active', b.dataset.val === state.millingMode);
   });
-  document.getElementById('millingOutsourceRow').style.display = state.millingMode === 'Віталій' ? 'flex' : 'none';
-  document.getElementById('millingOwnCncRow').style.display = state.millingMode !== 'Віталій' ? 'flex' : 'none';
+  document.getElementById('millingOutsourceRow').style.display = state.millingMode === 'Віталій' ? '' : 'none';
+  document.getElementById('millingMeterPriceField').style.display = state.millingMode !== 'Віталій' ? '' : 'none';
 
   setFieldValue('millingOutsourcePriceInput', state.millingOutsourcePrice);
   document.getElementById('millingOutsourceNote').innerHTML = state.millingOutsourceManual
@@ -2583,8 +2575,8 @@ function render(){
     : !hasSizeForMilling
       ? `Вкажіть ширину і висоту, щоб підібрати тариф за найдовшою стороною: ${millingTiersText}.`
       : isMultiPartR
-        ? `Автоматично, сума тарифів обох частин за найдовшою стороною кожної (${millingSidesMm.map(fmt0).join(' мм і ')} мм): ${millingTiersText} за кожну частину.${millingOversizeWarn}`
-        : `Автоматично за найдовшою стороною (${fmt0(millingSidesMm[0])} мм): ${millingTiersText}.${millingOversizeWarn}`;
+        ? `Зараз: дві частини, найдовші сторони ${millingSidesMm.map(fmt0).join(' мм і ')} мм → разом <b>${millingTierPriceForRender} грн</b>. Тариф за кожну: ${millingTiersText}.${millingOversizeWarn}`
+        : `Зараз: найдовша сторона ${fmt0(millingSidesMm[0])} мм → <b>${millingTierPriceForRender} грн</b>. Тариф: ${millingTiersText}.${millingOversizeWarn}`;
 
   // Контражур
   [...document.getElementById('productTypeToggle').children].forEach(b=>{
